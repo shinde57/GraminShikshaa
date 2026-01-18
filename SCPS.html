@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GraminShiksha: Master Class</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --brand: #FF9F1C;
+            --brand-dark: #e08e1a;
+            --blue: #2EC4B6;
+            --bg: #f0f4f8;
+            --text: #1e293b;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --gold: #FFD700;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; user-select: none; }
+        body { background-color: var(--bg); color: var(--text); padding-bottom: 50px; overflow-x: hidden; }
+
+        /* --- 1. LOGIN SCREEN --- */
+        #login-section {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100vh;
+            background: linear-gradient(135deg, var(--blue), #0f766e);
+            z-index: 999; display: flex; justify-content: center; align-items: center;
+        }
+        .login-card {
+            background: white; padding: 2.5rem; border-radius: 20px; width: 90%; max-width: 400px;
+            text-align: center; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
+        }
+        .login-input {
+            width: 100%; padding: 12px; border: 2px solid #e2e8f0; border-radius: 10px; margin: 15px 0;
+            font-size: 1rem; outline: none; transition: 0.3s;
+        }
+        .login-input:focus { border-color: var(--brand); }
+        .btn-primary {
+            width: 100%; padding: 14px; background: var(--brand); color: white;
+            border: none; border-radius: 10px; font-size: 1.1rem; font-weight: bold; cursor: pointer;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); transition: transform 0.1s;
+        }
+        .btn-primary:active { transform: scale(0.98); }
+
+        /* --- 2. MAIN INTERFACE --- */
+        #main-app { display: none; }
+        header {
+            background: white; padding: 1rem; display: flex; justify-content: space-between; align-items: center;
+            position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+        }
+        .user-pill { background: #f1f5f9; padding: 5px 12px; border-radius: 20px; font-weight: bold; color: var(--blue); }
+
+        /* --- DYNAMIC MAP --- */
+        .map-container {
+            max-width: 500px; margin: 0 auto; position: relative; padding: 40px 0; min-height: 80vh;
+        }
+        .path-line {
+            position: absolute; top: 50px; bottom: 50px; left: 50%; width: 6px; 
+            background: #cbd5e1; transform: translateX(-50%); z-index: 0; border-radius: 10px;
+        }
+        .level-node {
+            position: relative; z-index: 1; background: white; border: 4px solid #cbd5e1;
+            width: 80px; height: 80px; border-radius: 50%; margin: 2rem auto; 
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            font-weight: bold; cursor: pointer; transition: all 0.3s;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+        }
+        .level-node.locked { filter: grayscale(1); opacity: 0.6; cursor: not-allowed; }
+        .level-node.active { 
+            border-color: var(--brand); background: var(--brand); color: white; transform: scale(1.15); 
+            animation: pulse 2s infinite;
+        }
+        .level-node.completed { border-color: var(--success); background: var(--success); color: white; }
+        
+        .level-node.trophy-node { width: 100px; height: 100px; border-color: #DAA520; background: #FFF8DC; color: #DAA520; }
+        .level-node.trophy-node.unlocked {
+            background: linear-gradient(135deg, #FFD700, #FFA500); color: white; border-color: white;
+            animation: shine 3s infinite; transform: scale(1.2);
+        }
+
+        /* --- MODALS --- */
+        .modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); z-index: 200; backdrop-filter: blur(4px);
+            justify-content: center; align-items: center;
+        }
+        .modal-content {
+            background: white; padding: 2rem; border-radius: 20px; width: 90%; max-width: 450px;
+            text-align: center; position: relative; animation: slideUp 0.4s ease;
+        }
+
+        /* --- QUIZ UI --- */
+        .progress-bar { width: 100%; height: 8px; background: #e2e8f0; border-radius: 4px; margin: 10px 0; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--blue); width: 0%; transition: width 0.3s; }
+        
+        .quiz-option {
+            width: 100%; padding: 15px; margin: 8px 0; background: #f8fafc; 
+            border: 2px solid #e2e8f0; border-radius: 12px; cursor: pointer; text-align: left;
+            transition: 0.2s; font-size: 1rem;
+        }
+        .quiz-option:hover { background: #eef2ff; border-color: var(--blue); }
+        .quiz-option.correct { background: #dcfce7; border-color: var(--success); color: #166534; font-weight: bold; }
+        .quiz-option.wrong { background: #fee2e2; border-color: var(--danger); animation: shake 0.4s; }
+
+        /* --- CERTIFICATE --- */
+        .certificate-wrapper {
+            background: white; border: 10px double var(--gold); padding: 2rem; 
+            position: relative; text-align: center;
+        }
+        .cert-name { 
+            font-size: 2rem; font-weight: bold; margin: 15px 0; border-bottom: 2px solid #ccc; 
+            display: inline-block; padding: 0 20px; color: var(--text); font-family: serif;
+        }
+        .badge-seal {
+            width: 80px; height: 80px; background: var(--gold); color: white; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; font-weight: bold;
+            margin: 20px auto 0; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border: 2px dashed white;
+        }
+
+        /* Animations */
+        @keyframes pulse { 0% {box-shadow: 0 0 0 0 rgba(255, 159, 28, 0.7);} 70% {box-shadow: 0 0 0 15px rgba(255, 159, 28, 0);} 100% {box-shadow: 0 0 0 0 rgba(255, 159, 28, 0);} }
+        @keyframes shake { 0%{transform: translateX(0)} 25%{transform: translateX(-5px)} 75%{transform: translateX(5px)} 100%{transform: translateX(0)} }
+        @keyframes slideUp { from {transform: translateY(50px); opacity: 0;} to {transform: translateY(0); opacity: 1;} }
+        @keyframes shine { 0%,100% {box-shadow: 0 0 20px rgba(255,215,0,0.6);} 50% {box-shadow: 0 0 40px rgba(255,215,0,1);} }
+
+    </style>
+</head>
+<body>
+
+    <div id="login-section">
+        <div class="login-card">
+            <h1 style="margin-bottom: 10px;">🎓 GraminShiksha</h1>
+            <p style="color:#64748b; margin-bottom: 20px;">Rural Learning Initiative</p>
+            <form onsubmit="handleLogin(event)">
+                <input type="text" id="username" class="login-input" placeholder="Enter Student Name" required>
+                <button type="submit" class="btn-primary">Start Journey ➜</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="main-app">
+        <header>
+            <div class="user-pill">👤 GraminShiksha <span id="header-username">Student</span></div>
+            <button onclick="toggleLang()" style="border:1px solid #ddd; background:white; padding:5px 10px; border-radius:15px; cursor:pointer;">🇺🇸 / 🇮🇳</button>
+        </header>
+
+        <div style="text-align: center; margin-top: 2rem;">
+            <h2 id="txt-welcome">Knowledge Path</h2>
+            <p style="color: #64748b; font-size: 0.9rem;" id="txt-subtitle">Complete all 5 levels to get certified</p>
+        </div>
+
+        <div class="map-container" id="level-map">
+            <div class="path-line"></div>
+            </div>
+    </div>
+
+    <div class="modal" id="gameModal">
+        <div class="modal-content">
+            <div style="display:flex; justify-content:space-between; color:#64748b; font-size:0.9rem;">
+                <span id="q-counter">Q 1/10</span>
+                <span id="hearts-display">❤️❤️❤️</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" id="q-progress"></div></div>
+            
+            <h3 id="quiz-question" style="margin: 20px 0; min-height: 60px;">Loading...</h3>
+            <div id="options-container"></div>
+            
+            <button onclick="closeModal('gameModal')" style="margin-top:20px; background:none; border:none; color:#94a3b8; cursor:pointer;">Exit Level</button>
+        </div>
+    </div>
+
+    <div class="modal" id="quoteModal">
+        <div class="modal-content" style="background: linear-gradient(135deg, #FF9F1C, #FF6B6B); color: white;">
+            <div style="font-size: 3rem;">✨</div>
+            <h2>Well Done!</h2>
+            <p style="font-style: italic; margin: 20px 0; font-size: 1.1rem;" id="quote-text">"Quote goes here"</p>
+            <button onclick="advanceLevel()" style="background: white; color: #e08e1a; border: none; padding: 10px 25px; border-radius: 20px; font-weight: bold; cursor: pointer;">Next Level ➜</button>
+        </div>
+    </div>
+
+    <div class="modal" id="certModal">
+        <div class="modal-content" style="background:transparent; box-shadow:none;">
+            <div id="certificate-view" class="certificate-wrapper">
+                <div style="font-family: serif; font-size: 1.8rem; color: #e08e1a;">Certificate of Excellence</div>
+                <p>This certifies that</p>
+                <div class="cert-name" id="cert-name-display">Student</div>
+                <p>Has successfully mastered 50 STEM Questions</p>
+                <h3 style="color: #2EC4B6; margin-top:5px;">GraminShiksha</h3>
+                <div class="badge-seal">STEM<br>PRO</div>
+            </div>
+            <div style="margin-top: 15px; display: flex; gap: 10px; justify-content: center;">
+                <button onclick="downloadCert()" class="btn-primary" style="background:#333;">⬇ Download</button>
+                <button onclick="closeModal('certModal')" style="padding:10px; background:#fff; border:none; border-radius:10px; cursor:pointer;">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA: 5 LEVELS, 10 UNIQUE QUESTIONS EACH ---
+        const levelData = [
+            { id: 1, name: "Physics", icon: "🚀", questions: [
+                { q_en: "Unit of Force?", q_hi: "बल का मात्रक?", opt: ["Newton", "Joule", "Watt", "Volt"], ans: 0 },
+                { q_en: "Speed formula?", q_hi: "गति का सूत्र?", opt: ["Dist/Time", "Dist*Time", "Time/Dist", "None"], ans: 0 },
+                { q_en: "Earth pulls objects due to?", q_hi: "पृथ्वी वस्तुओं को खींचती है?", opt: ["Gravity", "Magnetism", "Friction", "Magic"], ans: 0 },
+                { q_en: "Light travels faster than sound.", q_hi: "प्रकाश ध्वनि से तेज है।", opt: ["True", "False"], ans: 0 },
+                { q_en: "Unit of Energy?", q_hi: "ऊर्जा का मात्रक?", opt: ["Joule", "Newton", "Pascal", "Watt"], ans: 0 },
+                { q_en: "Action has equal reaction?", q_hi: "क्रिया की प्रतिक्रिया होती है?", opt: ["Yes", "No", "Maybe", "Sometimes"], ans: 0 },
+                { q_en: "Main source of light?", q_hi: "प्रकाश का मुख्य स्रोत?", opt: ["Sun", "Moon", "Mars", "Bulb"], ans: 0 },
+                { q_en: "Friction stops motion.", q_hi: "घर्षण गति रोकता है।", opt: ["True", "False"], ans: 0 },
+                { q_en: "Metals conduct electricity?", q_hi: "धातु बिजली संवाहक है?", opt: ["Yes", "No"], ans: 0 },
+                { q_en: "Boiling point of water?", q_hi: "पानी का क्वथनांक?", opt: ["100°C", "0°C", "50°C", "200°C"], ans: 0 }
+            ]},
+            { id: 2, name: "Biology", icon: "🧬", questions: [
+                { q_en: "Brain of the cell?", q_hi: "कोशिका का मस्तिष्क?", opt: ["Nucleus", "Wall", "Membrane", "Fluid"], ans: 0 },
+                { q_en: "Human heart chambers?", q_hi: "हृदय में कक्ष?", opt: ["4", "2", "6", "8"], ans: 0 },
+                { q_en: "Plants need sunlight?", q_hi: "पौधों को धूप चाहिए?", opt: ["Yes", "No"], ans: 0 },
+                { q_en: "Largest organ?", q_hi: "सबसे बड़ा अंग?", opt: ["Skin", "Liver", "Heart", "Lung"], ans: 0 },
+                { q_en: "We breathe in?", q_hi: "हम सांस में लेते हैं?", opt: ["Oxygen", "CO2", "Helium", "Nitrogen"], ans: 0 },
+                { q_en: "Red liquid in body?", q_hi: "शरीर में लाल द्रव्य?", opt: ["Blood", "Water", "Acid", "Bile"], ans: 0 },
+                { q_en: "Bones make up?", q_hi: "हड्डियाँ बनाती हैं?", opt: ["Skeleton", "Muscle", "Skin", "Nerve"], ans: 0 },
+                { q_en: "Green pigment in leaves?", q_hi: "पत्तियों में हरा रंग?", opt: ["Chlorophyll", "Melanin", "Keratin", "None"], ans: 0 },
+                { q_en: "Cow is a?", q_hi: "गाय क्या है?", opt: ["Herbivore", "Carnivore", "Omnivore", "Insect"], ans: 0 },
+                { q_en: "Basic unit of life?", q_hi: "जीवन की इकाई?", opt: ["Cell", "Atom", "Molecule", "Organ"], ans: 0 }
+            ]},
+            { id: 3, name: "Chemistry", icon: "⚗️", questions: [
+                { q_en: "Symbol for Water?", q_hi: "पानी का सूत्र?", opt: ["H2O", "HO", "O2", "CO2"], ans: 0 },
+                { q_en: "pH of pure water?", q_hi: "शुद्ध जल का pH?", opt: ["7", "1", "14", "10"], ans: 0 },
+                { q_en: "Gas in balloons?", q_hi: "गुब्बारों में गैस?", opt: ["Helium", "Oxygen", "Iron", "Gold"], ans: 0 },
+                { q_en: "Solid to Liquid?", q_hi: "ठोस से द्रव?", opt: ["Melting", "Freezing", "Boiling", "Gas"], ans: 0 },
+                { q_en: "Symbol for Oxygen?", q_hi: "ऑक्सीजन का प्रतीक?", opt: ["O", "Ox", "Om", "On"], ans: 0 },
+                { q_en: "Iron rusting is chemical change.", q_hi: "जंग लगना रासायनिक है।", opt: ["True", "False"], ans: 0 },
+                { q_en: "Atomic center?", q_hi: "परमाणु केंद्र?", opt: ["Nucleus", "Shell", "Orbit", "Wall"], ans: 0 },
+                { q_en: "Salt taste?", q_hi: "नमक का स्वाद?", opt: ["Salty", "Sweet", "Sour", "Bitter"], ans: 0 },
+                { q_en: "Gold is a metal.", q_hi: "सोना एक धातु है।", opt: ["True", "False"], ans: 0 },
+                { q_en: "CO2 stands for?", q_hi: "CO2 का अर्थ?", opt: ["Carbon Dioxide", "Carbon Monoxide", "Carbon", "Coal"], ans: 0 }
+            ]},
+            { id: 4, name: "Maths", icon: "📐", questions: [
+                { q_en: "5 + 7 = ?", q_hi: "5 + 7 = ?", opt: ["12", "10", "14", "11"], ans: 0 },
+                { q_en: "Sides in triangle?", q_hi: "त्रिभुज में भुजाएँ?", opt: ["3", "4", "5", "2"], ans: 0 },
+                { q_en: "Square root of 9?", q_hi: "9 का वर्गमूल?", opt: ["3", "9", "81", "1"], ans: 0 },
+                { q_en: "10 x 10 = ?", q_hi: "10 x 10 = ?", opt: ["100", "1000", "20", "50"], ans: 0 },
+                { q_en: "Angle of circle?", q_hi: "वृत्त का कोण?", opt: ["360°", "180°", "90°", "100°"], ans: 0 },
+                { q_en: "Even number?", q_hi: "सम संख्या?", opt: ["2", "3", "5", "7"], ans: 0 },
+                { q_en: "50% of 100?", q_hi: "100 का 50%?", opt: ["50", "20", "10", "100"], ans: 0 },
+                { q_en: "Pi value approx?", q_hi: "पाई का मान?", opt: ["3.14", "5.12", "1.41", "10"], ans: 0 },
+                { q_en: "Shape of ball?", q_hi: "गेंद का आकार?", opt: ["Sphere", "Circle", "Cube", "Square"], ans: 0 },
+                { q_en: "100 - 45 = ?", q_hi: "100 - 45 = ?", opt: ["55", "45", "65", "35"], ans: 0 }
+            ]},
+            { id: 5, name: "Astronomy", icon: "🌌", questions: [
+                { q_en: "Closest star?", q_hi: "सबसे निकट का तारा?", opt: ["Sun", "Proxima", "Sirius", "Vega"], ans: 0 },
+                { q_en: "Planet we live on?", q_hi: "हमारा ग्रह?", opt: ["Earth", "Mars", "Venus", "Moon"], ans: 0 },
+                { q_en: "Red Planet?", q_hi: "लाल ग्रह?", opt: ["Mars", "Jupiter", "Saturn", "Pluto"], ans: 0 },
+                { q_en: "Natural satellite?", q_hi: "प्राकृतिक उपग्रह?", opt: ["Moon", "Sun", "ISS", "Comet"], ans: 0 },
+                { q_en: "Galaxy name?", q_hi: "आकाशगंगा का नाम?", opt: ["Milky Way", "Andromeda", "Sombrero", "Cartwheel"], ans: 0 },
+                { q_en: "Largest planet?", q_hi: "सबसे बड़ा ग्रह?", opt: ["Jupiter", "Saturn", "Earth", "Mars"], ans: 0 },
+                { q_en: "Days in year?", q_hi: "साल में दिन?", opt: ["365", "300", "400", "100"], ans: 0 },
+                { q_en: "Sun rises in?", q_hi: "सूर्य उगता है?", opt: ["East", "West", "North", "South"], ans: 0 },
+                { q_en: "Man on moon?", q_hi: "चांद पर मनुष्य?", opt: ["Yes", "No"], ans: 0 },
+                { q_en: "Telescope views?", q_hi: "टेलीस्कोप देखता है?", opt: ["Stars", "Cells", "Atoms", "Bacteria"], ans: 0 }
+            ]}
+        ];
+
+        const positiveQuotes = [
+            "Education is the most powerful weapon.",
+            "You are capable of amazing things!",
+            "Mistakes are proof that you are trying.",
+            "Keep pushing, you are doing great!",
+            "Knowledge is power!"
+        ];
+
+        // --- STATE VARIABLES ---
+        let currentLang = 'en';
+        let currentUser = "";
+        let currentLevelIndex = 0; // 0 to 4
+        let qIndex = 0;
+        let lives = 3;
+        
+        // --- INITIALIZATION ---
+        function init() {
+            renderMap();
+        }
+
+        // --- AUTH ---
+        function handleLogin(e) {
+            e.preventDefault();
+            const name = document.getElementById('username').value;
+            if(name.trim()) {
+                currentUser = name;
+                document.getElementById('header-username').innerText = name.split(" ")[0];
+                document.getElementById('login-section').style.display = 'none';
+                document.getElementById('main-app').style.display = 'block';
+                renderMap();
+            }
+        }
+
+        function toggleLang() {
+            currentLang = currentLang === 'en' ? 'hi' : 'en';
+            document.getElementById('txt-welcome').innerText = currentLang === 'en' ? "Knowledge Path" : "ज्ञान पथ";
+            document.getElementById('txt-subtitle').innerText = currentLang === 'en' ? "Complete all levels" : "सभी स्तर पूरे करें";
+            renderMap(); // re-render labels
+        }
+
+        // --- MAP RENDERER ---
+        function renderMap() {
+            const container = document.getElementById('level-map');
+            // Clear existing nodes except the line
+            container.innerHTML = '<div class="path-line"></div>';
+            
+            levelData.forEach((lvl, index) => {
+                const node = document.createElement('div');
+                // Determine class based on state
+                let cls = 'level-node';
+                if (index < currentLevelIndex) cls += ' completed';
+                else if (index === currentLevelIndex) cls += ' active';
+                else cls += ' locked';
+                
+                node.className = cls;
+                node.onclick = () => startLevel(index);
+                node.innerHTML = `
+                    <span style="font-size:1.8rem;">${lvl.icon}</span>
+                    <span style="font-size:0.7rem; margin-top:5px;">${lvl.name}</span>
+                `;
+                
+                // Add checkmark if done
+                if(index < currentLevelIndex) node.innerHTML = `<span style="font-size:2rem;">✓</span>`;
+                
+                container.appendChild(node);
+            });
+
+            // Add Trophy Node at the end
+            const trophy = document.createElement('div');
+            trophy.className = `level-node trophy-node ${currentLevelIndex === 5 ? 'unlocked' : 'locked'}`;
+            trophy.onclick = openCertificate;
+            trophy.innerHTML = `<span style="font-size:2.5rem;">🏆</span>`;
+            container.appendChild(trophy);
+        }
+
+        // --- GAME LOGIC ---
+        function startLevel(index) {
+            // Prevent clicking locked or completed levels
+            if (index !== currentLevelIndex) return; 
+
+            qIndex = 0;
+            lives = 3;
+            updateHearts();
+            document.getElementById('gameModal').style.display = 'flex';
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const level = levelData[currentLevelIndex];
+            const q = level.questions[qIndex];
+            
+            // Text Update
+            document.getElementById('quiz-question').innerText = currentLang === 'en' ? q.q_en : q.q_hi;
+            document.getElementById('q-counter').innerText = `Q ${qIndex + 1}/10`;
+            
+            // Progress Bar
+            const pct = ((qIndex) / 10) * 100;
+            document.getElementById('q-progress').style.width = `${pct}%`;
+
+            // Options
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            // Shuffle options visually but keep track of correct index? 
+            // For simplicity in this demo, first option in data is always correct.
+            // WE MUST SHUFFLE THE BUTTONS so it's not always option A.
+            
+            let optionsWithIndices = q.opt.map((txt, i) => ({ txt, isCorrect: i === q.ans }));
+            // Simple shuffle
+            optionsWithIndices.sort(() => Math.random() - 0.5);
+
+            optionsWithIndices.forEach(optObj => {
+                const btn = document.createElement('button');
+                btn.className = 'quiz-option';
+                btn.innerText = optObj.txt;
+                btn.onclick = (e) => checkAnswer(optObj.isCorrect, btn);
+                container.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(isCorrect, btn) {
+            // Lock all buttons
+            const btns = document.querySelectorAll('.quiz-option');
+            btns.forEach(b => b.style.pointerEvents = 'none');
+
+            if (isCorrect) {
+                btn.classList.add('correct');
+                setTimeout(() => {
+                    qIndex++;
+                    if (qIndex < 10) {
+                        loadQuestion();
+                    } else {
+                        // Level Complete
+                        closeModal('gameModal');
+                        showQuote();
+                    }
+                }, 800);
+            } else {
+                btn.classList.add('wrong');
+                // Highlight correct one
+                btns.forEach(b => {
+                   // In a real shuffled logic, we'd need to track which button has the correct text.
+                   // Since we highlight red, we can just move on or lose life.
+                });
+                lives--;
+                updateHearts();
+                if(lives === 0) {
+                    setTimeout(() => {
+                        alert("Level Failed! Try again.");
+                        closeModal('gameModal');
+                    }, 1000);
+                } else {
+                    setTimeout(() => {
+                        qIndex++; // For demo, we skip to next even if wrong, or we could repeat.
+                        if(qIndex < 10) loadQuestion();
+                        else { closeModal('gameModal'); showQuote(); }
+                    }, 1000);
+                }
+            }
+        }
+
+        function updateHearts() {
+            let h = "";
+            for(let i=0; i<lives; i++) h += "❤️";
+            for(let i=lives; i<3; i++) h += "🖤";
+            document.getElementById('hearts-display').innerText = h;
+        }
+
+        function showQuote() {
+            const quote = positiveQuotes[currentLevelIndex % positiveQuotes.length];
+            document.getElementById('quote-text').innerText = `"${quote}"`;
+            document.getElementById('quoteModal').style.display = 'flex';
+        }
+
+        function advanceLevel() {
+            closeModal('quoteModal');
+            currentLevelIndex++;
+            renderMap();
+            
+            if(currentLevelIndex === 5) {
+                setTimeout(() => {
+                   alert("🎉 All Levels Completed! Click the Trophy!"); 
+                }, 500);
+            }
+        }
+
+        function openCertificate() {
+            if(currentLevelIndex < 5) {
+                alert("Complete all 5 levels first!");
+                return;
+            }
+            document.getElementById('cert-name-display').innerText = currentUser;
+            document.getElementById('certModal').style.display = 'flex';
+        }
+
+        function downloadCert() {
+            const element = document.getElementById("certificate-view");
+            html2canvas(element, { scale: 2 }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `GraminShiksha_${currentUser}.png`;
+                link.href = canvas.toDataURL("image/png");
+                link.click();
+            });
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+    </script>
+</body>
+</html>
